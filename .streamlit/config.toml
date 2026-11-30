@@ -2,14 +2,14 @@
 fileWatcherType = 'none'
 enableCORS = false
 enableXsrfProtection = false
+
 [browser]
 gatherUsageStats = false
 
 [theme]
-base = "light"
-primaryColor = "#1E40AF"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFC"
-textColor = "#0F172A"
+base = "dark"
+primaryColor = "#00E5A0"
+backgroundColor = "#07090E"
+secondaryBackgroundColor = "#0E131F"
+textColor = "#F8FAFC"
 font = "sans serif"
-
