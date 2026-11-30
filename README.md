@@ -25,7 +25,7 @@
 An interactive, closed-set speaker identification system that compares two approaches to text-independent voice biometrics:
 
 1. **MFCC + SVM** — a compact, classical acoustic-feature baseline.
-2. **WavLM Layer 5 + SVM** — self-supervised speech representations from Microsoft's WavLM Base Plus model.
+2. **WavLM Layer 5 + SVM** — self-supervised speech representations from Microsoft's `microsoft/wavlm-base-plus` model.
 
 The evaluation uses a reproducible 50-speaker subset of VoxCeleb1 with a **video-disjoint** train/test split, keeping all recordings from each source video in one partition. The Streamlit app accepts WAV uploads and presents both predictions, confidence scores, and top candidates.
 
@@ -58,7 +58,7 @@ Held-out closed-set identification results from the saved evaluation artifacts:
 | Model | Representation | 3-fold group CV accuracy | Test accuracy | Test macro-F1 |
 |---|---|---:|---:|---:|
 | MFCC + SVM | 160-D MFCC, delta, and delta-delta statistics | 65.51% | 70.39% | 0.6371 |
-| WavLM Layer 5 + SVM | 768-D mean-pooled hidden state | 94.42% | 97.42% | 0.9589 |
+| WavLM (`microsoft/wavlm-base-plus`) Layer 5 + SVM | 768-D mean-pooled hidden state | 94.42% | 97.42% | 0.9589 |
 
 The held-out test set contains **1,513 recordings**. These are closed-set classification metrics; **EER is not reported** because this experiment does not evaluate open-set speaker verification.
 
@@ -68,17 +68,22 @@ Sources: [`results/mfcc_svm/metrics.json`](results/mfcc_svm/metrics.json) · [`r
 
 ### Primary speaker corpus: VoxCeleb1 development subset
 
-The experiments use the project's **VoxCeleb-50** subset, built from `vox1_dev`:
+VoxCeleb1 is an in-the-wild corpus of text-independent celebrity speech utterances. Its identification split covers **1,251 speakers**. This project uses a reproducible **50-speaker subset** of the development data (`vox1_dev`):
 
 | Property | Details |
 |---|---|
-| Selected identities | 50 (`id10001`–`id10050`) |
-| Recordings | 6,323 total |
-| Split | 4,810 train / 1,513 test |
+| Full VoxCeleb1 identification split | 1,251 speakers |
+| Project subset | 50 identities (`id10001`–`id10050`), 6,323 recordings |
+| Project evaluation split | 4,810 train / 1,513 test |
 | Split protocol | Video-disjoint; no source video crosses partitions |
-| Audio used by the project | WAV, mono, 16 kHz |
+| Audio processed by this project | WAV, mono, 16 kHz |
 
-**Official source:** [Oxford VGG VoxCeleb1 dataset page](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/vox1.html). The official page currently states that the VoxCeleb audio files are no longer available from that site. No direct VoxCeleb audio archive URL is present in this repository, so this README does not claim or link an unverified mirror. The repository contains manifests and metadata, **not the WAV recordings or sample test audio**. Use the official page for dataset information and current access terms.
+**Dataset links**
+
+- [Official VoxCeleb Dataset Portal (Oxford VGG)](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/vox1.html) — corpus details and terms. The portal currently states that VoxCeleb audio files are no longer available from that site.
+- [Hugging Face mirror (quick access)](https://huggingface.co/datasets/ProgramComputer/voxceleb) — access requires signing in and accepting the dataset conditions. The mirror contains both VoxCeleb and VoxCeleb2; it is not the Oxford-hosted download, and the media remains subject to its original rights and the mirror's access terms.
+
+The repository includes split manifests and metadata, **but no sample WAV/test audio or raw dataset archive**. To try the Streamlit app, provide a WAV file yourself; there is no one-click bundled audio sample.
 
 ### Auxiliary noise corpus: MUSAN
 
