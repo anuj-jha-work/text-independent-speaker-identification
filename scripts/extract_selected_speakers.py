@@ -8,7 +8,6 @@ ZIP_PATH = PROJECT / "data" / "archives" / "vox1" / "vox1_dev_wav.zip"
 SPEAKERS_CSV = PROJECT / "data" / "manifests" / "selected_speakers.csv"
 OUTPUT_DIR = PROJECT / "data" / "wav"
 
-# Read the selected speaker IDs.
 with SPEAKERS_CSV.open("r", newline="", encoding="utf-8-sig") as f:
     selected = {
         row["VoxCeleb1 ID"].strip()

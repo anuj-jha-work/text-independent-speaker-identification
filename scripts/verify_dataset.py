@@ -8,14 +8,12 @@ PROJECT = Path.cwd()
 AUDIO_DIR = PROJECT / "data" / "wav"
 SPEAKERS_CSV = PROJECT / "data" / "manifests" / "selected_speakers.csv"
 
-# Load the selected speaker IDs.
 with SPEAKERS_CSV.open("r", newline="", encoding="utf-8-sig") as f:
     selected = {
         row["VoxCeleb1 ID"].strip()
         for row in csv.DictReader(f)
     }
 
-# Count WAV files for each speaker.
 counts = Counter()
 for wav_path in AUDIO_DIR.glob("*/*/*.wav"):
     counts[wav_path.parts[-3]] += 1
@@ -36,7 +34,6 @@ print("\nRecordings per speaker (first 10):")
 for speaker in sorted(counts)[:10]:
     print(f"{speaker}: {counts[speaker]}")
 
-# Inspect one audio file.
 sample_files = list(AUDIO_DIR.glob("*/*/*.wav"))
 if sample_files:
     sample = sample_files[0]

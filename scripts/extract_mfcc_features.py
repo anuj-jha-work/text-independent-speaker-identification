@@ -5,7 +5,6 @@ import numpy as np
 import pandas as pd
 import librosa
 
-# Project root: parent of the scripts folder
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 MANIFEST_PATH = (
@@ -47,7 +46,6 @@ def extract_mfcc(audio_path):
     mfcc_delta = librosa.feature.delta(mfcc)
     mfcc_delta2 = librosa.feature.delta(mfcc, order=2)
 
-    # 40 mean + 40 std + 40 Δ-mean + 40 ΔΔ-mean = 160 features
     return np.concatenate([
         np.mean(mfcc, axis=1),
         np.std(mfcc, axis=1),

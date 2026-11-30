@@ -12,7 +12,6 @@ OUTPUT_CSV = PROJECT / "data" / "manifests" / "voxceleb50_manifest.csv"
 SEED = 42
 TEST_FRACTION = 0.20
 
-# Read the selected 50 speakers.
 with SPEAKERS_CSV.open("r", newline="", encoding="utf-8-sig") as f:
     selected_speakers = {
         row["VoxCeleb1 ID"].strip()
@@ -22,7 +21,6 @@ with SPEAKERS_CSV.open("r", newline="", encoding="utf-8-sig") as f:
 if len(selected_speakers) != 50:
     raise ValueError(f"Expected 50 speakers, found {len(selected_speakers)}.")
 
-# Group audio paths by speaker and source video.
 groups = defaultdict(lambda: defaultdict(list))
 
 for path in AUDIO_DIR.glob("*/*/*.wav"):

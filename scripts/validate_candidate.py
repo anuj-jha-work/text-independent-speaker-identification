@@ -7,24 +7,20 @@ manifest = ROOT / "data" / "manifests" / "voxceleb50_manifest_candidate.csv"
 
 df = pd.read_csv(manifest)
 
-# 1. Check all speakers appear in both splits
 all_speakers = set(df["speaker_id"].unique())
 train_speakers = set(df.loc[df["split"] == "train", "speaker_id"])
 test_speakers = set(df.loc[df["split"] == "test", "speaker_id"])
 
-# 2. Check source-video leakage
 video_split_counts = df.groupby(
     ["speaker_id", "video_id"]
 )["split"].nunique()
 leaked = int((video_split_counts > 1).sum())
 
-# 3. Check audio files exist
 missing = [
     p for p in df["audio_path"]
     if not (ROOT / p).is_file()
 ]
 
-# 4. Check duplicate manifest rows
 duplicates = int(df.duplicated(
     subset=["audio_path"]
 ).sum())

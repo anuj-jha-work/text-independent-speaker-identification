@@ -11,7 +11,6 @@ import torch
 from transformers import AutoFeatureExtractor, AutoModel
 
 
-# Project configuration
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = (
     ROOT / "data" / "manifests"
@@ -267,7 +266,6 @@ def main():
 
                 completed_since_checkpoint = 0
 
-    # Export successful recordings only.
     successful_indices = np.flatnonzero(status == 1)
 
     if len(successful_indices) == 0:

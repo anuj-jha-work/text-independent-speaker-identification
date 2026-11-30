@@ -17,10 +17,6 @@ from transformers import AutoFeatureExtractor, AutoModel
 ZERO_DIVISION: Any = 0
 
 
-# --------------------------------------------------
-# Paths and configuration
-# --------------------------------------------------
-
 ROOT = Path(__file__).resolve().parent.parent
 
 TEST_MANIFEST = ROOT / "data/manifests/voxceleb50_test_250.csv"
@@ -39,10 +35,6 @@ CHECKPOINT_DIR = OUTPUT_DIR / "checkpoints"
 
 DEVICE = torch.device("cpu")
 
-
-# --------------------------------------------------
-# Audio helpers
-# --------------------------------------------------
 
 def resolve_path(value):
     path = Path(str(value))
@@ -80,7 +72,6 @@ def extract_mfcc_from_audio(audio):
     mfcc_delta = librosa.feature.delta(mfcc)
     mfcc_delta2 = librosa.feature.delta(mfcc, order=2)
 
-    # 40 mean + 40 std + 40 delta-mean + 40 delta2-mean = 160 features
     features = np.concatenate([
         np.mean(mfcc, axis=1),
         np.std(mfcc, axis=1),
@@ -144,7 +135,6 @@ def extract_wavlm_embedding(audio, extractor, model):
 
     with torch.inference_mode():
         outputs = model(**inputs, output_hidden_states=True)
-        # Layer 5 representations
         layer_5_hidden = outputs.hidden_states[5]
         embedding = layer_5_hidden.mean(dim=1)
 
@@ -163,10 +153,6 @@ def stable_seed(text):
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], byteorder="little")
 
-
-# --------------------------------------------------
-# Evaluation
-# --------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(

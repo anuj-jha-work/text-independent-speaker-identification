@@ -47,7 +47,6 @@ def main():
             f"Feature file not found: {FEATURE_PATH}"
         )
 
-    # Load cached MFCC features and their original split labels.
     data = np.load(FEATURE_PATH, allow_pickle=False)
 
     X = data["X"]
@@ -72,7 +71,6 @@ def main():
     X_train, X_test = X[train_mask], X[test_mask]
     y_train, y_test = y[train_mask], y[test_mask]
 
-    # Confirm every test speaker also occurs in training.
     train_speakers = set(y_train)
     test_speakers = set(y_test)
 
@@ -151,11 +149,9 @@ def main():
     print("\nClassification report:")
     print(classification_report(y_test, predictions, zero_division=ZERO_DIVISION))
 
-    # Save the trained pipeline, including its fitted scaler.
     model_path = OUTPUT_DIR / "mfcc_svm_model.joblib"
     joblib.dump(model, model_path)
 
-    # Save individual test predictions for later error analysis.
     predictions_path = OUTPUT_DIR / "test_predictions.csv"
     pd.DataFrame({
         "audio_path": audio_paths[test_mask],
@@ -164,7 +160,6 @@ def main():
         "correct": y_test == predictions,
     }).to_csv(predictions_path, index=False)
 
-    # Save summary metrics and per-speaker scores.
     metrics = {
         "model": "MFCC + StandardScaler + RBF SVM",
         "feature_file": str(FEATURE_PATH),

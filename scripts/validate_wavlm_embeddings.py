@@ -15,7 +15,6 @@ manifest_file = (
     / "voxceleb50_manifest_candidate.csv"
 )
 
-# Load saved embeddings and manifest
 data = np.load(embedding_file, allow_pickle=True)
 manifest = pd.read_csv(manifest_file)
 
@@ -31,12 +30,10 @@ print("Number of labels:", len(y))
 print("Number of paths:", len(paths))
 print("Manifest rows:", len(manifest))
 
-# Check array lengths
 assert len(X) == len(y) == len(splits) == len(paths) == len(indices)
 assert X.shape[1] == 768
 assert np.isfinite(X).all(), "Embeddings contain NaN or infinity"
 
-# Verify manifest row references
 assert np.all(indices >= 0)
 assert np.all(indices < len(manifest))
 

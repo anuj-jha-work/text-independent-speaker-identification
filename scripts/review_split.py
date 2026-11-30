@@ -2,13 +2,11 @@
 from pathlib import Path
 import pandas as pd
 
-# Project root is the parent of the scripts folder
 ROOT = Path(__file__).resolve().parent.parent
 
 manifest_path = ROOT / "data" / "manifests" / "voxceleb50_manifest.csv"
 df = pd.read_csv(manifest_path)
 
-# Count recordings per speaker and split
 counts = (
     df.groupby(["speaker_id", "split"])
     .size()
@@ -51,7 +49,6 @@ print(
     df.loc[df["split"] == "test", "speaker_id"].nunique()
 )
 
-# Show whether each speaker has videos available for both splits
 video_counts = (
     df[["speaker_id", "video_id", "split"]]
     .drop_duplicates()

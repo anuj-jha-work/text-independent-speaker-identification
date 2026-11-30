@@ -38,7 +38,6 @@ with tarfile.open(ARCHIVE, "r:gz") as tar:
         )
         print(f"{category}: selected {count} of {len(files)} WAV files")
 
-    # Extract only the selected members.
     rows = []
     for category in CATEGORIES:
         for member in selected[category]:

@@ -18,7 +18,6 @@ print(df["split"].value_counts())
 
 print("\nUnique speakers:", df["speaker_id"].nunique())
 
-# Check whether the same video occurs in both splits.
 video_splits = df.groupby("video_id")["split"].nunique()
 overlapping_videos = video_splits[video_splits > 1]
 
@@ -31,7 +30,6 @@ if len(overlapping_videos) > 0:
 else:
     print("No video IDs are shared across the splits.")
 
-# Verify each speaker appears in both train and test.
 speaker_splits = df.groupby("speaker_id")["split"].nunique()
 speakers_missing_a_split = speaker_splits[speaker_splits < 2]
 
