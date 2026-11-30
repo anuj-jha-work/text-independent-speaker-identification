@@ -1,0 +1,3 @@
+model,recordings,accuracy,macro_f1
+MFCC+SVM,250,0.672,0.6320185370185369
+WavLM+SVM,250,0.768,0.744452296069943

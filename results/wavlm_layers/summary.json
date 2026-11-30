@@ -1,0 +1,21 @@
+{
+  "best_config": "layer_5_mean",
+  "best_cv_acc": 0.9069617058113616,
+  "best_test_acc": 0.9444811632518176,
+  "last_layer_test_acc": 0.822207534699273,
+  "layer_ranking": [
+    5,
+    4,
+    6,
+    7,
+    3,
+    8,
+    9,
+    11,
+    10,
+    2,
+    12,
+    1,
+    0
+  ]
+}

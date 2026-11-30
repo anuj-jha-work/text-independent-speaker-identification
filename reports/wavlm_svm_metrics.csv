@@ -1,0 +1,2 @@
+model,test_recordings,accuracy,macro_f1,weighted_f1
+WavLM + RBF SVM,1513,0.8129543952412426,0.7443751443489152,0.8028613879113841

@@ -1,0 +1,21 @@
+{
+  "test_manifest": "C:\\Users\\Nitish Jaiswal\\Desktop\\Project\\speaker-identification\\data\\manifests\\voxceleb50_test_250.csv",
+  "noise_manifest": "C:\\Users\\Nitish Jaiswal\\Desktop\\Project\\speaker-identification\\data\\manifests\\musan_selected_manifest.csv",
+  "wavlm_model": "microsoft/wavlm-base-plus",
+  "sample_rate": 16000,
+  "snr_levels_db": [
+    20,
+    10,
+    5,
+    0
+  ],
+  "noise_types": [
+    "speech",
+    "music",
+    "noise"
+  ],
+  "test_recordings_this_run": 250,
+  "device": "cpu",
+  "noise_mixing": "power-based SNR; no clipping or peak normalization",
+  "note": "Use --resume to continue from the checkpoint CSV. For a new experiment, remove only the noise_robustness output folder after backing up any results you want to retain."
+}

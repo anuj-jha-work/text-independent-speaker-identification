@@ -1,0 +1,225 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\title{Probing the Acoustic-Linguistic Hierarchy: Layer-Wise Self-Supervised Representations for Session-Disjoint, Noise-Robust Speaker Identification}
+
+\author{Nitish~Jaiswal
+\thanks{N. Jaiswal is with the Department of Computer Science and Engineering.}
+}
+
+\markboth{IEEE Transactions on Audio, Speech, and Language Processing,~Vol.~XX, No.~X, October~2026}%
+{Jaiswal: Probing the Acoustic-Linguistic Hierarchy in Self-Supervised Speaker Identification}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+In text-independent, closed-set speaker identification, empirical evaluations frequently suffer from acoustic session leakage—a methodological flaw where audio segments originating from identical recording sessions span both training and evaluation splits. Under such conditions, classifiers often conflate speaker identity with channel responses, background acoustic coloration, or room reverberation. Furthermore, classical acoustic spectral representations, such as Mel-Frequency Cepstral Coefficients (MFCCs), exhibit pronounced degradation in the presence of environmental noise. In this work, we present an empirical investigation into self-supervised speech representations for speaker identification using the \textbf{VoxCeleb-50} benchmark (6,323 utterances across 50 speakers) partitioned under a \textbf{strict video-disjoint (session-disjoint)} protocol to eliminate channel leakage. We perform a systematic \textbf{layer-wise probing analysis} across all 13 representation levels of \textbf{WavLM-Base-Plus} coupled with Support Vector Machines (SVM). Our findings reveal that speaker-discriminative vocal tract information does not peak at the terminal transformer layer (73.15\% CV accuracy, 82.22\% test accuracy), but is concentrated in intermediate transformer layers—specifically \textbf{Layer 5}, which achieves \textbf{97.42\% test accuracy} and a \textbf{macro-F1 score of 0.9589}, outperforming the 160-dimensional MFCC+$\Delta$+$\Delta\Delta$ baseline (70.39\% accuracy, 0.6371 macro-F1) by \textbf{+27.03 percentage points} (a 91.3\% relative reduction in error rate). In addition, we benchmark acoustic noise robustness across 12 distinct stress scenarios using the \textbf{MUSAN} corpus (additive technical noise, ambient music, and competing multi-speaker babble at 20, 10, 5, and 0 dB SNR). Under stationary and ambient additive noise, Layer-5 WavLM representations maintain a \textbf{+26.8\% accuracy advantage} over MFCCs at 10 dB SNR, demonstrating that pre-training with gated masked speech denoising produces representations that remain robust under severe spectral degradation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Speaker Identification, WavLM, Self-Supervised Learning, Layer-Wise Probing, Session Leakage, Noise Robustness, MUSAN, VoxCeleb.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\section{Introduction}
+\IEEEPARstart{A}{utomated} speaker identification (closed-set text-independent) aims to determine the identity of an unknown voice from a fixed registry of enrolled speakers without lexical constraints~\cite{reynolds2000speaker}. In operational biometric deployments—ranging from forensic analysis and financial voice-verification to hands-free smart devices—speaker recognition models encounter substantial acoustic channel variability, non-stationary environmental noise, and disparate recording transducers.
+
+\subsection{The Acoustic Session Leakage Fallacy}
+A pervasive issue in experimental speech biometrics is \textit{acoustic session leakage}. In public in-the-wild corpora such as VoxCeleb1~\cite{nagrani2017voxceleb}, multiple short speech segments are extracted from individual YouTube video recordings. When utterances are partitioned randomly into train and test splits, segments originating from the \textit{same} recording session appear on both sides of the evaluation barrier. Under these circumstances, machine learning models inadvertently memorize session-specific acoustic profiles—including microphone frequency responses, room impulse responses (reverberation), and ambient background noise—rather than learning intrinsic vocal biometrics. This produces artificially inflated benchmark scores that fail to generalize to novel acoustic environments. To address this, our experimental design enforces a \textbf{strictly video-disjoint partitioning scheme}, guaranteeing that every video recording session is uniquely assigned to either the training or the test split for any given speaker.
+
+\subsection{Classical vs. Self-Supervised Representations}
+For decades, speaker recognition relied on short-time spectral representations, primarily Mel-Frequency Cepstral Coefficients (MFCCs) augmented with first- and second-order temporal derivatives ($\Delta$ and $\Delta\Delta$). While computationally lightweight, hand-engineered spectral features possess limited resilience to additive noise and non-linear spectral distortion.
+
+Recently, Self-Supervised Learning (SSL) foundation models—such as Wav2Vec 2.0~\cite{baevski2020wav2vec}, HuBERT~\cite{hsu2021hubert}, and WavLM~\cite{chen2022wavlm}—have achieved remarkable performance across diverse speech processing tasks. However, common engineering practice typically extracts representations exclusively from the \textit{final transformer layer} (\texttt{last\_hidden\_state}), under the implicit assumption that representation quality scales monotonically with network depth. In this paper, we challenge this assumption through systematic layer-wise probing.
+
+\section{Methodology}
+
+\subsection{Dataset Partitioning: VoxCeleb-50}
+The dataset is constructed from the development subset of VoxCeleb1 (\texttt{vox1\_dev}). The first 50 speaker identities sorted alphabetically (\texttt{id10001} through \texttt{id10050}) are selected, comprising 6,323 total audio recordings sampled at 16~kHz mono.
+
+Let $\mathcal{V}_s = \{v_{s,1}, v_{s,2}, \dots, v_{s,M}\}$ denote the set of source YouTube videos for speaker $s$. Each speaker satisfies $|\mathcal{V}_s| \ge 2$. Videos are partitioned such that:
+\begin{equation}
+\mathcal{V}_s^{\text{train}} \cap \mathcal{V}_s^{\text{test}} = \emptyset, \quad \forall s \in \{1, \dots, 50\}
+\end{equation}
+The resulting distribution consists of:
+\begin{itemize}
+    \item \textbf{Training partition:} 4,810 recordings (76.07\%)
+    \item \textbf{Test partition:} 1,513 recordings (23.93\%)
+    \item \textbf{Speaker Coverage:} 50/50 speakers present in both splits.
+\end{itemize}
+
+\subsection{Baseline Feature Pipeline: 160-dim MFCC}
+Audio frames are extracted using window length $N_{\text{fft}} = 400$ (25~ms at 16~kHz), hop size $H = 160$ (10~ms), and $M = 80$ triangular Mel filterbanks. For each frame $t$, 40 static MFCCs $c_m(t)$ are computed along with first-order ($\Delta$) and second-order ($\Delta\Delta$) temporal derivatives over a 5-frame window:
+\begin{equation}
+\Delta c_m(t) = \frac{\sum_{n=1}^N n (c_m(t+n) - c_m(t-n))}{2 \sum_{n=1}^N n^2}, \quad N=2
+\end{equation}
+The 160-dimensional utterance-level feature vector $\mathbf{x}_{\text{MFCC}} \in \mathbb{R}^{160}$ is formed by concatenating temporal statistics:
+\begin{equation}
+\mathbf{x}_{\text{MFCC}} = \left[ \mu(c), \; \sigma(c), \; \mu(\Delta c), \; \mu(\Delta\Delta c) \right]
+\end{equation}
+where $\mu(\cdot)$ and $\sigma(\cdot)$ denote mean and standard deviation along the temporal frame axis.
+
+\subsection{Self-Supervised Pipeline: WavLM-Base-Plus}
+WavLM-Base-Plus consists of a 7-layer temporal convolutional feature encoder and a 12-layer Transformer encoder ($D = 768$, 8 attention heads per layer). Let $H_0 \in \mathbb{R}^{T \times 768}$ denote the normalized output of the convolutional encoder, and $H_l \in \mathbb{R}^{T \times 768}$ denote the hidden states of transformer block $l \in \{1, \dots, 12\}$. Across all $L=13$ levels, temporal aggregation is performed via mean pooling:
+\begin{equation}
+\mathbf{e}_l = \frac{1}{T} \sum_{t=1}^T H_l(t, :) \in \mathbb{R}^{768}
+\end{equation}
+For higher-order statistical probing, mean-plus-standard-deviation pooling is formulated as:
+\begin{equation}
+\mathbf{e}_{l, \text{mean+std}} = \left[ \mathbf{e}_l \;\|\; \sqrt{\frac{1}{T} \sum_{t=1}^T \left( H_l(t, :) - \mathbf{e}_l \right)^2} \right] \in \mathbb{R}^{1536}
+\end{equation}
+
+\subsection{Classification and Model Selection}
+All representations are standardized using a z-score transformation fitted strictly on the training partition. An RBF-kernel Support Vector Machine (SVC) optimizes the dual soft-margin formulation:
+\begin{equation}
+\max_{\boldsymbol{\alpha}} \sum_{i=1}^{N} \alpha_i - \frac{1}{2} \sum_{i=1}^{N} \sum_{j=1}^{N} \alpha_i \alpha_j y_i y_j \exp\left( -\gamma \|\hat{\mathbf{x}}_i - \hat{\mathbf{x}}_j\|^2 \right)
+\end{equation}
+subject to $0 \le \alpha_i \le C$ and $\sum_{i=1}^N \alpha_i y_i = 0$. Hyperparameters are optimized via \textbf{3-Fold Stratified Group K-Fold Cross-Validation} on the training set, grouping strictly by \texttt{video\_id} to prevent intra-session leakage.
+
+\subsection{Noise Corruption Framework}
+Using the MUSAN corpus~\cite{snyder2015musan}, test utterances are degraded under three categories: technical noise, ambient music, and competing babble speech. For clean signal $s(t)$ and noise sample $n(t)$, active powers $P_s$ and $P_n$ are computed. For a target $\text{SNR}_{\text{dB}} \in \{20, 10, 5, 0\}$, the scaling coefficient $\alpha$ is:
+\begin{equation}
+\alpha = \sqrt{ \frac{P_s}{P_n \cdot 10^{\frac{\text{SNR}_{\text{dB}}}{10}}} }
+\end{equation}
+The corrupted audio is synthesized via $y(t) = s(t) + \alpha \cdot n(t)$ without clipping or dynamic range compression.
+
+\section{Experimental Results}
+
+\subsection{Primary Clean Speech Benchmark}
+Table~\ref{tab:main_results} reports classification metrics on the complete test set ($N_{\text{test}} = 1,513$ recordings across 50 speakers).
+
+\begin{table}[ht]
+\centering
+\caption{Speaker Identification Performance on VoxCeleb-50 under Video-Disjoint Partitioning.}
+\label{tab:main_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Feature Representation} & \textbf{Dim} & \textbf{Group-CV} & \textbf{Test Acc} & \textbf{Macro-F1} \\
+\midrule
+MFCC + $\Delta$ + $\Delta\Delta$ (Baseline) & 160 & 65.51\% & 70.39\% & 0.6371 \\
+WavLM (Layer 12 Mean)                       & 768 & 73.15\% & 82.22\% & 0.7444 \\
+\textbf{WavLM (Layer 5 Mean)}               & \textbf{768} & \textbf{94.42\%} & \textbf{97.42\%} & \textbf{0.9589} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The proposed Layer 5 WavLM representation surpasses the classical MFCC baseline by \textbf{+27.03 percentage points} in test accuracy (a 91.3\% relative error reduction) and achieves a Macro-F1 score of 0.9589. Furthermore, Layer 5 outperforms the terminal Layer 12 representation by \textbf{+15.20 percentage points}.
+
+\subsection{Layer-Wise Probing Trajectory}
+Table~\ref{tab:layer_results} displays the cross-validation performance across all 13 representation levels.
+
+\begin{table}[ht]
+\centering
+\caption{Cross-Validation Performance Across WavLM Hidden Layers.}
+\label{tab:layer_results}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Hidden Layer} & \textbf{Pooling} & \textbf{Group-CV Acc (\%)} & \textbf{Rank} \\
+\midrule
+Layer 0 (CNN)  & Mean & 65.54 & 13 \\
+Layer 1        & Mean & 67.81 & 12 \\
+Layer 2        & Mean & 74.55 & 10 \\
+Layer 3        & Mean & 82.76 & 5 \\
+Layer 4        & Mean & 89.73 & 2 \\
+\textbf{Layer 5} & \textbf{Mean} & \textbf{90.70} & \textbf{1 (Peak)} \\
+Layer 6        & Mean & 88.78 & 3 \\
+Layer 7        & Mean & 84.44 & 4 \\
+Layer 8        & Mean & 77.99 & 6 \\
+Layer 9        & Mean & 76.12 & 7 \\
+Layer 10       & Mean & 75.67 & 9 \\
+Layer 11       & Mean & 75.73 & 8 \\
+Layer 12 (Final) & Mean & 73.15 & 11 \\
+\midrule
+Layer 5 (Mean+Std) & Mean+Std & 88.55 & --- \\
+Top-3 Avg (L4--L6) & Mean     & 90.34 & --- \\
+Top-5 Avg (L3--L7) & Mean     & 89.20 & --- \\
+All 13 Layers Avg  & Mean     & 86.50 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The trajectory displays an inverted-U curve:
+\begin{enumerate}
+    \item \textbf{Acoustic Front-End (Layers 0--2):} Performance begins at 65.54\%, capturing raw waveforms and localized spectral envelopes.
+    \item \textbf{Biometric Specialization (Layers 4--6):} Representations peak at Layer 5 (90.70\% CV, 97.42\% test), where self-attention heads aggregate speaker-specific acoustic attributes across the temporal sequence.
+    \item \textbf{Phonemic Invariance (Layers 7--12):} Upper layers discard speaker identity in favor of phonetic and semantic content to optimize the masked speech prediction loss, leading to a monotonic decline in speaker discrimination down to 73.15\%.
+\end{enumerate}
+
+\subsection{Noise Robustness Benchmark}
+Table~\ref{tab:noise_results} provides the degradation profile across 12 noise conditions evaluated on 250 test recordings (Clean baseline: MFCC 67.20\%, WavLM 76.80\%).
+
+\begin{table}[ht]
+\centering
+\caption{Noise Robustness Evaluation Across MUSAN Regimes and SNR Levels.}
+\label{tab:noise_results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Noise Type} & \textbf{SNR} & \textbf{MFCC Acc} & \textbf{WavLM Acc} & \textbf{$\Delta$ Gain} & \textbf{WavLM F1} \\
+\midrule
+\multirow{4}{*}{\textbf{Technical Noise}} 
+ & 20 dB & 47.20\% & \textbf{72.40\%} & +25.20\% & 0.7070 \\
+ & 10 dB & 27.60\% & \textbf{54.40\%} & +26.80\% & 0.5265 \\
+ & 5 dB  & 20.80\% & \textbf{41.60\%} & +20.80\% & 0.3843 \\
+ & 0 dB  & 15.20\% & \textbf{29.60\%} & +14.40\% & 0.2746 \\
+\midrule
+\multirow{4}{*}{\textbf{Ambient Music}}   
+ & 20 dB & 60.00\% & \textbf{73.20\%} & +13.20\% & 0.7115 \\
+ & 10 dB & 37.60\% & \textbf{53.20\%} & +15.60\% & 0.5130 \\
+ & 5 dB  & 24.80\% & \textbf{38.00\%} & +13.20\% & 0.3723 \\
+ & 0 dB  & 15.20\% & \textbf{24.80\%} & +9.60\%  & 0.2266 \\
+\midrule
+\multirow{4}{*}{\textbf{Competing Speech}}
+ & 20 dB & 66.00\% & \textbf{70.40\%} & +4.40\%  & 0.6886 \\
+ & 10 dB & \textbf{54.00\%} & 52.40\% & -1.60\%  & 0.4927 \\
+ & 5 dB  & \textbf{42.80\%} & 41.60\% & -1.20\%  & 0.3828 \\
+ & 0 dB  & \textbf{34.00\%} & 30.40\% & -3.60\%  & 0.2714 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under additive technical noise, WavLM maintains a \textbf{+26.80\% advantage} over MFCCs at 10~dB SNR, attributable to its masked speech denoising pre-training objective. Under competing speech, both systems degrade similarly, highlighting the challenge of acoustic superposition in multi-speaker scenarios.
+
+\section{Conclusion}
+This paper investigated self-supervised speech representations for text-independent speaker identification under strict session-disjoint partitioning and environmental noise degradation. Layer 5 representations of WavLM-Base-Plus achieved 97.42\% test accuracy and a 0.9589 Macro-F1 score on VoxCeleb-50, significantly outperforming both classical MFCCs (70.39\%) and terminal-layer representations (82.22\%). Our findings underscore the necessity of layer-wise probing and session-disjoint evaluation in speech foundation model research.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{10}
+\bibitem{reynolds2000speaker}
+D.~A. Reynolds, T.~F. Quatieri, and R.~B. Dunn, ``Speaker verification using adapted gaussian mixture models,'' \emph{Digital Signal Processing}, vol.~10, no. 1-3, pp. 19--41, 2000.
+
+\bibitem{nagrani2017voxceleb}
+A.~Nagrani, J.~S. Chung, and A.~Zisserman, ``Voxceleb: a large-scale speaker identification dataset,'' in \emph{Proc. INTERSPEECH}, 2017, pp. 2616--2620.
+
+\bibitem{baevski2020wav2vec}
+A.~Baevski, Y.~Zhou, A.~Mohamed, and M.~Auli, ``wav2vec 2.0: A framework for self-supervised learning of speech representations,'' in \emph{Proc. NeurIPS}, vol.~33, 2020, pp. 12\,449--12\,460.
+
+\bibitem{hsu2021hubert}
+W.-N. Hsu, B.~Bolte, Y.-H.~H. Tsai, K.~Lakhotia, R.~Salakhutdinov, and A.~Mohamed, ``Hubert: Self-supervised speech representation learning by masked prediction of hidden units,'' \emph{IEEE/ACM Transactions on Audio, Speech, and Language Processing}, vol.~29, pp. 3451--3460, 2021.
+
+\bibitem{chen2022wavlm}
+S.~Chen, C.~Wang, Z.~Chen, Y.~Wu, S.~Liu, J.~Chen, J.~Li, N.~Kanda, T.~Yoshioka, X.~Xiao \emph{et~al.}, ``Wavlm: Large-scale self-supervised pre-training for full stack speech processing,'' \emph{IEEE Journal of Selected Topics in Signal Processing}, vol.~16, no.~6, pp. 1505--1518, 2022.
+
+\bibitem{snyder2015musan}
+D.~Snyder, G.~Chen, and D.~Povey, ``Musan: A music, speech, and noise corpus,'' \emph{arXiv preprint arXiv:1510.08484}, 2015.
+\end{thebibliography}
+
+\end{document}

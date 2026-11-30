@@ -1,0 +1,62 @@
+# Python Virtual Environments
+.venv/
+.venv312/
+venv/
+ENV/
+env/
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Audio Datasets & Raw Media (Large Files)
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+data/wav/
+data/archives/
+data/musan_selected/
+
+# Feature Arrays & Intermediate Checkpoints
+data/features/
+*.npz
+*.npy
+*.pkl
+*.h5
+
+# Model Checkpoints & Large Binary Weights
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.bin
+models/*.joblib
+results/**/checkpoints/
+results/**/pilot_backup/
+
+# Allow essential trained models needed for cloud app deployment (< 30MB each)
+!results/mfcc_svm/mfcc_svm_model.joblib
+!results/wavlm_svm/wavlm_svm_model.joblib
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
