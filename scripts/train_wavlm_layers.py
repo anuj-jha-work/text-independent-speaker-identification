@@ -59,7 +59,6 @@ def main():
 
     results = []
 
-    # 1. Each layer individually (mean pooling).
     for layer in range(num_layers):
         score = cv_score(X_mean[train, layer], y_train, cv, groups_train)
         results.append({"config": f"layer_{layer}_mean", "cv_acc": score})
@@ -69,7 +68,6 @@ def main():
     ranked = np.argsort(layer_scores)[::-1]
     best_layer = int(ranked[0])
 
-    # 2. Best layer with mean + std pooling.
     def mean_std(layer, mask):
         return np.hstack([X_mean[mask, layer], X_std[mask, layer]])
 
@@ -77,7 +75,6 @@ def main():
     results.append({"config": f"layer_{best_layer}_mean_std", "cv_acc": score})
     print(f"layer {best_layer:2d} mean+std  CV acc = {score:.4f}")
 
-    # 3. Average of all layers and of the top-k layers.
     for k in (3, 5, num_layers):
         layers = sorted(ranked[:k].tolist())
         X_avg = X_mean[:, layers].mean(axis=1)
@@ -85,7 +82,7 @@ def main():
         results.append({"config": f"avg_top{k}_{layers}", "cv_acc": score})
         print(f"avg top-{k:<2d} {layers}  CV acc = {score:.4f}")
 
-    # Pick the best configuration on CV, then score it once on test.
+    # Select on cross-validation; evaluate the chosen configuration once on test.
     best = max(results, key=lambda r: r["cv_acc"])
     name = best["config"]
     if name.endswith("_mean_std"):

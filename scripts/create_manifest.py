@@ -46,7 +46,7 @@ for speaker_id in sorted(selected_speakers):
             "cannot make a video-independent train/test split."
         )
 
-    # Shuffle source videos deterministically, then assign whole videos.
+    # Shuffle videos with a fixed seed; keep each video in one split.
     shuffled_videos = videos.copy()
     rng.shuffle(shuffled_videos)
 
@@ -76,7 +76,6 @@ with OUTPUT_CSV.open("w", newline="", encoding="utf-8") as f:
     writer.writeheader()
     writer.writerows(rows)
 
-# Validate the split: no video may appear in both sets.
 video_splits = defaultdict(set)
 for row in rows:
     video_splits[(row["speaker_id"], row["video_id"])].add(row["split"])

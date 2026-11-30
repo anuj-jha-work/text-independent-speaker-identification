@@ -21,7 +21,6 @@ rng = np.random.default_rng(SEED)
 assignments = {}
 
 for speaker, group in df.groupby("speaker_id"):
-    # Number of recordings contributed by each source video
     video_sizes = group.groupby("video_id").size()
     videos = video_sizes.index.to_numpy()
     sizes = video_sizes.to_numpy()
@@ -32,12 +31,12 @@ for speaker, group in df.groupby("speaker_id"):
             "a video-disjoint train/test split."
         )
 
-    # Randomize ties while keeping the process reproducible
+    # Randomize equal-size videos without losing reproducibility.
     order = rng.permutation(len(videos))
     videos = videos[order]
     sizes = sizes[order]
 
-    # Greedily select whole videos to approach the target test count.
+    # Assign whole videos while keeping the test count near its target.
     target = max(1, round(len(group) * TEST_RATIO))
     selected = []
     current = 0
@@ -48,17 +47,14 @@ for speaker, group in df.groupby("speaker_id"):
         if len(selected) >= len(videos) - 1:
             break
 
-        # Add this video only if it improves the distance to target
         if abs(current + size - target) < abs(current - target):
             selected.append(video)
             current += size
 
-    # Guarantee at least one test video
     if not selected:
         smallest_idx = int(np.argmin(sizes))
         selected = [videos[smallest_idx]]
 
-    # If all videos were selected, move one back to training
     if len(selected) == len(videos):
         selected.pop()
 
@@ -74,7 +70,6 @@ df["split"] = [
     for speaker, video in zip(df["speaker_id"], df["video_id"])
 ]
 
-# Validate speaker coverage and source-video separation
 if set(df["split"]) != {"train", "test"}:
     raise RuntimeError("Both train and test splits must exist.")
 
@@ -88,7 +83,7 @@ leakage = df.groupby(["speaker_id", "video_id"])["split"].nunique()
 if (leakage > 1).any():
     raise RuntimeError("Source-video leakage detected.")
 
-# Save to a new file; do not overwrite the original
+# Keep the candidate split separate from the source manifest.
 df.to_csv(OUTPUT, index=False)
 
 summary = (

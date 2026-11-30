@@ -19,16 +19,14 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-# SVC(probability=True) is deprecated in sklearn 1.9 but still works until
-# 1.11. The suggested CalibratedClassifierCV replacement lowered accuracy in
-# our tests, so we keep probability=True and silence the notice.
+# Keep SVC probability calibration; CalibratedClassifierCV reduced accuracy
+# in testing.
 warnings.filterwarnings(
     "ignore", message=".*`probability` parameter was deprecated.*",
     category=FutureWarning,
 )
 
-# sklearn's type stubs declare zero_division as str, but 0 is a valid value
-# (score undefined classes as 0 without warning). Any keeps Pyright quiet.
+# Score undefined classes as zero without emitting a warning.
 ZERO_DIVISION: Any = 0
 
 LAYER_INDEX = 5
@@ -49,7 +47,7 @@ def main():
 
     data = np.load(FEATURES_PATH, allow_pickle=False)
 
-    # Use Layer 5 mean pooling (optimal layer discovered via video-disjoint CV)
+    # Layer 5 mean pooling was selected by video-disjoint cross-validation.
     X_all_layers = data["X_mean"].astype(np.float32)
     X = X_all_layers[:, LAYER_INDEX]
     y = data["y"].astype(str)
@@ -85,8 +83,7 @@ def main():
     print("Testing speakers:", len(np.unique(y_test)))
     print("Training unique videos:", len(np.unique(groups_train)))
 
-    # Standardization is fitted only on the training data (inside each fold).
-    # StratifiedGroupKFold ensures video sessions are disjoint across CV folds.
+    # Fit scaling within each fold and keep source videos disjoint.
     base_model = Pipeline([
         ("scaler", StandardScaler()),
         ("svm", SVC(kernel="rbf", random_state=42)),
@@ -115,8 +112,7 @@ def main():
     print(f"Best params:    {best_params}")
     print(f"Best CV score:  {best_cv_score:.4f}")
 
-    # Refit the best configuration with probability=True so the app can
-    # show confidence scores via predict_proba().
+    # Enable probability scores for the inference app.
     print("\nRefitting best WavLM Layer 5 + SVM with probability=True...")
     model = cast(Pipeline, clone(grid_search.best_estimator_))
     model.set_params(svm__probability=True)

@@ -45,7 +45,7 @@ def extract_embedding(audio_path, extractor, model):
     with torch.inference_mode():
         outputs = model(**inputs)
 
-    # Mean-pool the frame-level representations.
+    # Mean pooling gives each recording one fixed-size embedding.
     embedding = outputs.last_hidden_state.mean(dim=1).squeeze(0)
 
     return embedding.cpu().numpy().astype(np.float32)
@@ -82,7 +82,7 @@ def main():
 
     manifest = manifest.reset_index(drop=True)
 
-    # Keep small test runs separate from the full extraction.
+    # Keep test checkpoints separate so they cannot resume the full run.
     run_name = "test" if args.limit > 0 else "full"
 
     work_path = OUTPUT_DIR / f"wavlm_{run_name}_work.npy"
@@ -96,7 +96,7 @@ def main():
 
     errors_path = OUTPUT_DIR / f"wavlm_{run_name}_errors.csv"
 
-    # Checkpoint identity: don't accidentally resume the wrong run.
+    # Bind checkpoints to their manifest and model configuration.
     manifest_hash = hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
     metadata = {
         "manifest_sha256": manifest_hash,
@@ -139,7 +139,7 @@ def main():
                 "Inspect them before starting a new run."
             )
 
-        # Memory-mapped files avoid holding the complete matrix in RAM.
+        # Memory-map the output so the full embedding matrix stays off-heap.
         work = np.lib.format.open_memmap(
             work_path,
             mode="w+",
@@ -230,7 +230,6 @@ def main():
                 work.flush()
                 status.flush()
 
-                # Save a compact error report for failed recordings.
                 failed_indices = np.flatnonzero(status == 2)
                 error_rows = []
 

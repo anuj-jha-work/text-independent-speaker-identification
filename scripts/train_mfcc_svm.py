@@ -19,16 +19,14 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-# SVC(probability=True) is deprecated in sklearn 1.9 but still works until
-# 1.11. The suggested CalibratedClassifierCV replacement lowered accuracy in
-# our tests, so we keep probability=True and silence the notice.
+# Keep SVC probability calibration; CalibratedClassifierCV reduced accuracy
+# in testing.
 warnings.filterwarnings(
     "ignore", message=".*`probability` parameter was deprecated.*",
     category=FutureWarning,
 )
 
-# sklearn's type stubs declare zero_division as str, but 0 is a valid value
-# (score undefined classes as 0 without warning). Any keeps Pyright quiet.
+# Score undefined classes as zero without emitting a warning.
 ZERO_DIVISION: Any = 0
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +57,6 @@ def main():
     print("Split counts:")
     print(pd.Series(splits).value_counts().to_string())
 
-    # Use the existing split from the candidate manifest.
     train_mask = splits == "train"
     test_mask = splits == "test"
 
@@ -85,10 +82,9 @@ def main():
     print("Testing recordings:", len(y_test))
     print("Speakers in each split:", len(train_speakers))
 
-    # Base pipeline without hyperparameters fixed - GridSearchCV will tune C
-    # and gamma over the 160-dim feature space. The search runs without
-    # probability=True (Platt scaling adds an internal CV per fit and does not
-    # change predict() decisions); the final refit enables it for the app.
+    # Tune C and gamma without probability calibration; it adds an internal
+    # CV but does not change predict() decisions. The final fit enables it for
+    # app confidence scores.
     base_model = Pipeline([
         ("scaler", StandardScaler()),
         ("svm", SVC(
